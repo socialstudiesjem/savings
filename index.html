@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나한테 맞는 저축 찾기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친절한 선생님 + 정확한 은행 창구. 중3이 프로젝터 화면에서도 바로 읽히게.
+   IDEA: 은행 상품 안내장과 통장 — 학생이 안내장을 읽고, 순위 도장을 찍고, 통장 내역처럼 계산 과정을 펼쳐 본다.
+   PICTURE: 각 단계의 '작동하는 그림'(돈×개월 칸, 복리 눈덩이 막대, 세금 떼는 막대) + 상품 안내장 카드.
+   COLOUR and TYPE: 흰 바탕, 은행 파랑 주색, 형광펜 노랑 보조, 빨간 도장 강조. Black Han Sans 제목 + IBM Plex Sans KR 본문.
+   LAYOUT: 파란 머리띠에 단계 탭, 단계마다 ①상황 ②그림 ③안내장 ④예측 ⑤결과 ⑥계산 과정 ⑦질문 순서의 한 줄 흐름. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#11141b);--ink:light-dark(#141821,#eef0f5);--mut:light-dark(#566074,#a6adbd);
+--line:light-dark(#e2e6ee,#2a303d);--card:light-dark(#f5f7fb,#191d27);
+--blue:light-dark(#1f4fd8,#82a0ff);--bluebg:light-dark(#1f4fd8,#1a2c63);--bsoft:light-dark(#e9efff,#1b2540);
+--yel:light-dark(#ffd43b,#e3b81c);--ysoft:light-dark(#fff5c7,#3a3215);
+--red:light-dark(#d9302c,#ff7070);--rsoft:light-dark(#ffe9e8,#3d1d1d);--ok:light-dark(#127a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.stamp,.big{font-family:"Black Han Sans","IBM Plex Sans KR",sans-serif;font-weight:400}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+h3{font-size:21px;margin:40px 0 12px;display:flex;gap:10px;align-items:center}
+h3 .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:16px}
+p{margin:0 0 10px;max-width:70ch}
+.mut{color:var(--mut)}
+.top{background:var(--bluebg);color:#fff;padding-bottom:0}
+.top p{color:#dfe6ff}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px}
+.tabs a{color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:700;font-size:16px;background:rgba(255,255,255,.12);min-height:44px}
+.tabs a[aria-current]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.scen{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.mission{background:var(--ysoft);border-color:transparent}
+.mission b{display:block;margin-bottom:4px}
+button{font:inherit;cursor:pointer;border-radius:12px;min-height:44px}
+.btn{background:var(--blue);color:#fff;border:0;padding:12px 22px;font-weight:700;font-size:17px}
+.btn.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.pc{position:relative;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:0;overflow:hidden;display:flex;flex-direction:column}
+.pc:hover:not(:disabled){border-color:var(--blue)}
+.pc:disabled{cursor:default;opacity:1}
+.pc .hd{background:var(--bsoft);padding:14px 16px 12px}
+.pc .tag{font-size:13px;font-weight:700;color:var(--blue)}
+.pc .nm{font-size:20px;font-weight:700;line-height:1.25;margin-top:2px}
+.pc .rate{font-family:"Black Han Sans",sans-serif;font-size:40px;line-height:1;color:var(--blue);padding:14px 16px 4px}
+.pc .rate small{font:500 15px "IBM Plex Sans KR",sans-serif;color:var(--mut)}
+.pc dl{margin:0;padding:6px 16px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.pc dt{color:var(--mut)}.pc dd{margin:0;font-weight:500}
+.hl{background:linear-gradient(transparent 55%,var(--yel) 55%);color:var(--ink)}
+.stamp{position:absolute;top:10px;right:10px;width:62px;height:62px;border:3px solid var(--red);color:var(--red);border-radius:50%;display:grid;place-items:center;font-size:20px;transform:rotate(-12deg);background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.stamp.real{background:var(--red);color:#fff}
+.predbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+.chip{padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:14px;color:var(--mut);font-weight:500;background:var(--card)}
+td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}
+tr.win td{background:var(--ysoft)}
+.rk{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font-family:"Black Han Sans",sans-serif;font-size:16px}
+.rk.g{background:var(--mut)}
+.res{display:grid;gap:18px}
+.bars{display:grid;gap:12px}
+.br .lb{display:flex;justify-content:space-between;gap:10px;font-size:15px;flex-wrap:wrap}
+.br .tr{height:28px;background:var(--card);border-radius:8px;overflow:hidden;display:flex}
+.br .net{background:var(--blue)}.br .tax{background:repeating-linear-gradient(45deg,var(--red),var(--red) 4px,var(--rsoft) 4px,var(--rsoft) 8px)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.insight{background:var(--bsoft);border-radius:16px;padding:18px 20px}
+.insight b{color:var(--blue)}
+.fb{font-weight:700}.fb.good{color:var(--ok)}.fb.bad{color:var(--red)}
+details{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:var(--bg)}
+summary{cursor:pointer;padding:14px 18px;font-weight:700;min-height:44px;list-style-position:inside}
+details .in{padding:0 18px 18px}
+ol.steps{margin:0 0 14px;padding-left:22px}
+ol.steps li{margin:4px 0}
+.mono{font-variant-numeric:tabular-nums}
+.ledger{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ledger table{font-size:14px}.ledger th{position:sticky;top:0}
+.q{border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+.q .qt{font-weight:700;margin-bottom:10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:10px 14px}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.opt.wrong{border-color:var(--red);background:var(--rsoft)}
+.opt:disabled{cursor:default;color:var(--ink)}
+.exp{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--card)}
+/* visuals */
+.vis{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.grids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.gd{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:8px 0}
+.gd span{aspect-ratio:1;border-radius:2px;background:var(--line)}
+.gd span.on{background:var(--blue)}
+.gd span.on.new{background:var(--yel)}
+.big{font-size:clamp(28px,4vw,38px);line-height:1;color:var(--blue)}
+.ctl{display:flex;flex-wrap:wrap;gap:16px 24px;margin:6px 0 14px}
+.ctl label{display:grid;gap:2px;font-size:15px;flex:1 1 200px}
+input[type=range]{width:100%;accent-color:var(--blue);height:32px}
+.cols{display:flex;align-items:flex-end;gap:3px;height:220px;border-bottom:2px solid var(--ink);padding-top:10px}
+.col{flex:1;display:flex;gap:1px;align-items:flex-end;height:100%;position:relative}
+.col .s,.col .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.col .s i{background:var(--mut);display:block}
+.col .c i{display:block}.col .c .base{background:var(--blue)}.col .c .extra{background:var(--yel)}
+.xl{display:flex;gap:3px;font-size:13px;color:var(--mut)}.xl span{flex:1;text-align:center}
+.taxbar{display:flex;height:52px;border-radius:10px;overflow:hidden;margin:10px 0;font-weight:700;font-size:15px}
+.taxbar div{display:grid;place-items:center;color:#fff;transition:flex-basis .5s;white-space:nowrap;overflow:hidden}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:8px 14px;font-weight:700}
+.seg button[aria-pressed=true]{border-color:var(--blue);background:var(--bsoft);color:var(--blue)}
+/* stage 4 */
+.eds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.ed{border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.ed label{display:grid;gap:3px;font-size:14px;color:var(--mut)}
+.ed input,.ed select{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.ed .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.checks{display:grid;gap:8px}
+.checks label{display:flex;gap:10px;align-items:center;font-size:16px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.checks input{width:20px;height:20px;accent-color:var(--blue)}
+textarea{font:inherit;width:100%;min-height:80px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.dict{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.dict .box h4{margin:0 0 6px;font-size:19px;color:var(--blue)}
+.dict .box p{font-size:16px}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+@media(max-width:760px){.scen,.grids{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.tabs a{padding:10px 12px;font-size:15px}.cols{height:170px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>나한테 맞는 저축 찾기</h1>
+    <p>은행 상품 안내장을 읽고, 순위를 예측하고, 직접 계산 과정을 확인해 보는 중학교 사회 수업용 앱이에요.</p>
+    <nav class="tabs" id="tabs" aria-label="단계"></nav>
+  </div>
+</header>
+<main class="band"><div class="wrap" id="view"></div></main>
+<footer class="band"><div class="wrap">
+  <p>※ 앱에 나오는 은행과 상품은 수업용 가상 상품이에요. 이자소득세는 일반과세 15.4%(소득세 14% + 지방소득세 1.4%)를 적용했고, 이자와 세금은 원 단위 아래를 버렸어요. 실제 은행은 날짜 수로 이자를 계산하거나 우대금리 조건이 붙어 결과가 조금 다를 수 있어요.</p>
+</div></footer>
+
+<script>
+{
+const TAX={normal:{r:.154,label:'일반과세 15.4%'},free:{r:0,label:'비과세'}};
+const KIND={dep:'정기예금',sav:'정기적금',park:'파킹통장'};
+const COMP={simple:'단리',month:'월복리',year:'연복리'};
+const won=x=>Math.floor(x).toLocaleString('ko-KR')+'원';
+const num=x=>Math.floor(x).toLocaleString('ko-KR');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rate=p=>{const v=+p.rate;return(Number.isInteger(Math.round(v*1000)/100)?v.toFixed(1):v.toFixed(2))+'%'};
+
+function calc(p){
+  const r=p.rate/100,n=p.n,a=p.amt;let principal,gross=0,steps=[],head=[],rows=[];
+  if(p.kind==='sav'){
+    principal=a*n;
+    head=['회차','넣은 돈','이자 붙는 기간','이 회차의 이자'];
+    for(let k=1;k<=n;k++){const m=n-k+1;const i=p.comp==='simple'?a*r*m/12:a*((1+r/12)**m-1);gross+=i;rows.push([k+'회차',won(a),m+'개월',won(i)]);}
+    const S=n*(n+1)/2;
+    steps.push(`매달 ${won(a)}씩 ${n}번 넣으니 <b>원금 = ${won(a)} × ${n} = ${won(principal)}</b>`);
+    steps.push(`1회차 돈은 ${n}개월, 2회차 돈은 ${n-1}개월 … 마지막 ${n}회차 돈은 <span class="hl">1개월</span>만 은행에 있어요.`);
+    if(p.comp==='simple'){
+      steps.push(`이자가 붙는 개월 수를 모두 더하면 ${n} + ${n-1} + … + 1 = <b>${S}개월</b> (1년 내내 맡긴 셈인 ${n*n}개월의 약 ${Math.round(S/(n*n)*100)}%)`);
+      steps.push(`단리라서 원금에만 이자: 세전 이자 = ${won(a)} × ${rate(p)} ÷ 12 × ${S}개월 = <b>${won(gross)}</b>`);
+    }else{
+      steps.push(`월복리라서 회차마다 돈이 매달 (1 + ${rate(p)} ÷ 12) = <b>${(1+r/12).toFixed(5)}배</b>씩 불어나요. 붙은 이자에도 다음 달 이자가 붙어요.`);
+      steps.push(`예) 1회차: ${won(a)} × ${(1+r/12).toFixed(5)}<sup>${n}</sup> − ${won(a)} = ${won(a*((1+r/12)**n-1))}`);
+      steps.push(`모든 회차의 이자를 더하면 세전 이자 = <b>${won(gross)}</b> (아래 표)`);
+    }
+  }else{
+    principal=a;
+    if(p.comp==='simple'){
+      gross=a*r*n/12;
+      head=['기간','잔액(원금)','그 기간 이자','쌓인 이자'];
+      const step=n>24?12:1;
+      for(let m=step;m<=n;m+=step){rows.push([m+'개월',won(a),won(a*r*step/12),won(a*r*m/12)]);}
+      steps.push(`맡긴 돈 ${won(a)} 전체가 ${n}개월 내내 은행에 있어요.`);
+      steps.push(`단리는 <span class="hl">원금에만</span> 이자가 붙어요. 1년 이자 = ${won(a)} × ${rate(p)} = ${won(a*r)}`);
+      steps.push(`세전 이자 = ${won(a*r)} × ${n}개월 ÷ 12 = <b>${won(gross)}</b>`);
+    }else if(p.comp==='year'){
+      const y=Math.floor(n/12),rm=n%12;let b=a;head=['기간','시작 잔액','붙은 이자','끝 잔액'];
+      for(let k=1;k<=y;k++){const i=b*r;rows.push([k+'년째',won(b),won(i),won(b+i)]);b+=i;}
+      if(rm){const i=b*r*rm/12;rows.push(['+'+rm+'개월',won(b),won(i),won(b+i)]);b+=i;}
+      gross=b-a;
+      steps.push(`연복리는 <span class="hl">1년에 한 번</span> 이자가 원금에 더해지고, 다음 해엔 커진 잔액에 이자가 붙어요.`);
+      steps.push(`${y}년 후 잔액 = ${won(a)} × (1 + ${rate(p)})<sup>${y}</sup> = ${won(a*(1+r)**y)}${rm?` (남은 ${rm}개월은 단리로 계산)`:''}`);
+      steps.push(`세전 이자 = 잔액 − 원금 = <b>${won(gross)}</b>`);
+    }else{
+      let b=a;head=['개월','시작 잔액','이번 달 이자','끝 잔액'];
+      for(let m=1;m<=n;m++){const i=b*r/12;rows.push([m+'개월',won(b),won(i),won(b+i)]);b+=i;}
+      gross=b-a;
+      if(p.kind==='park')steps.push(`파킹통장은 매일 이자를 계산해 <span class="hl">매달 통장에 넣어 줘요</span>. 그래서 월복리처럼 불어나요(여기서는 매달 한 번 붙는 것으로 단순화).`);
+      steps.push(`매달 이자 = 그 달 잔액 × ${rate(p)} ÷ 12. 이 이자가 잔액에 더해져 <span class="hl">다음 달엔 이자에도 이자</span>가 붙어요.`);
+      steps.push(`${n}개월 후 잔액 = ${won(a)} × (1 + ${rate(p)} ÷ 12)<sup>${n}</sup> = ${won(b)}`);
+      steps.push(`세전 이자 = 잔액 − 원금 = <b>${won(gross)}</b>`);
+    }
+  }
+  gross=Math.floor(gross);
+  const tr=p.tax==='free'?0:.154,tax=Math.floor(gross*tr),net=gross-tax,total=principal+net,yld=net/principal*100;
+  if(tr)steps.push(`세금(이자소득세 15.4% = 소득세 14% + 지방소득세 1.4%) = ${won(gross)} × 15.4% = <b>${won(tax)}</b>`);
+  else steps.push(`<span class="hl">비과세</span> 상품이라 세금 = <b>0원</b>`);
+  steps.push(`세후 이자 = ${won(gross)} − ${won(tax)} = <b>${won(net)}</b>`);
+  steps.push(`만기에 받는 돈 = 원금 ${won(principal)} + 세후 이자 ${won(net)} = <b>${won(total)}</b>`);
+  steps.push(`세후 수익률 = 세후 이자 ÷ 원금 × 100 = ${num(net)} ÷ ${num(principal)} × 100 = <b>${yld.toFixed(2)}%</b>`);
+  return{principal,gross,gy:gross/principal,tax,net,total,yld,steps,head,rows};
+}
+
+function rankBy(list,key){const s=[...list].sort((x,y)=>y.c[key]-x.c[key]);const m={};s.forEach((x,i)=>m[x.p.id]=i+1);return m;}
+
+const STAGES=[
+{hash:'stage-1',tab:'1단계 적금 vs 예금',title:'1단계 · 적금과 예금, 무엇이 다를까?',
+ story:'민준이는 1년 동안 120만 원을 모으려고 해요. 은행에서 안내장 세 장을 받았어요. 하나는 120만 원을 한 번에 맡기는 <b>정기예금</b>, 둘은 매달 10만 원씩 넣는 <b>정기적금</b>이에요. 적금 금리가 훨씬 높아 보이는데… 정말 이자도 더 많을까요?',
+ mission:'세 상품 모두 원금은 120만 원, 기간은 12개월이에요. 세후 이자가 많은 순서대로 1·2·3등을 예측해 보세요.',
+ visual:'grid',
+ products:[
+  {id:'A',name:'든든 정기예금',kind:'dep',amt:1200000,rate:3.5,n:12,comp:'simple',tax:'normal'},
+  {id:'B',name:'차곡 정기적금',kind:'sav',amt:100000,rate:5.0,n:12,comp:'simple',tax:'normal'},
+  {id:'C',name:'특판 쑥쑥 적금',kind:'sav',amt:100000,rate:6.0,n:12,comp:'simple',tax:'normal'}],
+ insight:R=>`적금 금리(연 6.0%)가 예금 금리(연 3.5%)보다 훨씬 높아도 이자는 <b>예금 A가 ${won(R.A.net-R.C.net)} 더 많아요</b>. 안내장의 '연 6.0%'는 <span class="hl">1년 내내 맡긴 돈</span>에 붙는 금리예요. 적금은 돈을 나눠 넣어서, 평균으로 치면 약 6.5개월만 은행에 있어요. 그래서 실제 세후 수익률은 C가 ${R.C.yld.toFixed(2)}%, 예금 A가 ${R.A.yld.toFixed(2)}%예요. <b>표시 금리 = 내가 받는 수익률이 아니에요!</b>`,
+ qs:[
+  {q:'C 적금(연 6.0%)이 A 예금(연 3.5%)보다 이자가 적은 가장 큰 이유는?',o:['적금은 예금보다 세금을 더 많이 떼서','적금은 나중에 넣은 돈일수록 이자가 붙는 기간이 짧아서','적금만 단리로 계산해서','적금 원금이 예금 원금보다 적어서'],a:1,e:'두 상품 모두 단리, 세율 15.4%, 원금 120만 원으로 같아요. 차이는 <b>돈이 은행에 머문 기간</b>이에요. 적금 12회차 돈은 겨우 1개월만 이자를 받아요.'},
+  {q:'월 10만 원씩 12개월 적금에서, 마지막 12번째 달에 넣은 10만 원에는 몇 개월 치 이자가 붙을까?',o:['12개월','6개월','1개월','0개월'],a:2,e:'12번째 달에 넣은 돈은 만기까지 <b>1개월</b>만 은행에 있어요. 그래서 적금 이자는 12+11+…+1 = 78개월 치만 계산돼요.'},
+  {q:'모아 둔 돈은 없지만 매달 용돈에서 10만 원씩 저축할 수 있는 지우에게 알맞은 상품은?',o:['정기예금','정기적금','둘 다 똑같다','저축하지 않는 게 낫다'],a:1,e:'예금은 <b>목돈을 한 번에</b> 맡겨야 해요. 목돈이 없고 매달 일정하게 모을 수 있다면 적금이 맞아요. 수익률이 높은 상품보다 <b>내 상황에 맞는 상품</b>을 먼저 골라야 해요.'}]},
+{hash:'stage-2',tab:'2단계 단리 vs 복리',title:'2단계 · 같은 예금, 단리와 복리',
+ story:'서윤이는 할머니께 받은 100만 원을 3년 동안 예금에 맡기려고 해요. 세 은행 모두 <b>연 4.0%</b>, 기간도 같아요. 다른 건 딱 하나, <b>이자를 계산하는 방식</b>이에요.',
+ mission:'금리·원금·기간이 모두 같아요. 이자 방식만 보고 세후 이자가 많은 순서대로 1·2·3등을 예측해 보세요.',
+ visual:'compound',
+ products:[
+  {id:'A',name:'한결 정기예금',kind:'dep',amt:1000000,rate:4.0,n:36,comp:'simple',tax:'normal'},
+  {id:'B',name:'해마다 복리예금',kind:'dep',amt:1000000,rate:4.0,n:36,comp:'year',tax:'normal'},
+  {id:'C',name:'다달이 복리예금',kind:'dep',amt:1000000,rate:4.0,n:36,comp:'month',tax:'normal'}],
+ insight:R=>`같은 연 4.0%인데 <b>월복리 C가 단리 A보다 세후 ${won(R.C.net-R.A.net)} 더 많아요</b>. 복리는 붙은 이자가 원금에 더해져 <span class="hl">이자에도 이자</span>가 붙고, 더 자주 더해질수록(1년 1번 → 1년 12번) 조금씩 더 커져요. 3년이라 차이가 작아 보이지만, 위 그림에서 기간을 20년으로 늘려 보세요. 차이가 눈덩이처럼 커져요.`,
+ qs:[
+  {q:'복리를 가장 잘 설명한 것은?',o:['처음 맡긴 원금에만 이자가 붙는다','원금과 그동안 붙은 이자를 합친 금액에 다시 이자가 붙는다','이자에서 세금을 떼지 않는다','매달 같은 금액을 넣는다'],a:1,e:'복리 = <b>이자에도 이자</b>. ①은 단리, ③은 비과세, ④는 적금 설명이에요.'},
+  {q:'저축 기간이 길어질수록 단리와 복리의 이자 차이는 어떻게 될까?',o:['점점 줄어든다','변하지 않는다','점점 커진다','결국 0이 된다'],a:2,e:'복리는 해마다 불어난 잔액에 이자가 붙어서, 기간이 길수록 차이가 <b>가속도</b>로 커져요. 위의 그림에서 기간 막대를 움직여 확인해 보세요.'},
+  {q:'금리가 똑같이 연 4.0%인데 월복리(C)가 연복리(B)보다 이자가 많은 이유는?',o:['월복리 금리가 실제로는 더 높아서','이자가 원금에 더해지는 횟수가 더 많아서','월복리는 세금이 더 적어서','월복리는 원금이 더 커서'],a:1,e:'연복리는 1년에 <b>1번</b>, 월복리는 1년에 <b>12번</b> 이자를 원금에 더해요. 더 일찍, 더 자주 더해진 이자가 그만큼 빨리 다시 이자를 벌어요.'}]},
+{hash:'stage-3',tab:'3단계 섞어서 비교',title:'3단계 · 예금·적금·복리·비과세·파킹통장 모두 비교',
+ story:'하은이는 1년 동안 120만 원을 굴릴 방법을 찾고 있어요. 이번에는 상품마다 <b>예금/적금</b>, <b>단리/복리</b>, <b>과세/비과세</b>, <b>언제 꺼낼 수 있는지</b>가 모두 달라요. 안내장의 작은 글씨까지 꼼꼼히 읽어야 해요.',
+ mission:'네 상품의 원금은 모두 120만 원, 기간은 12개월이에요. 세후 이자 1·2·3등을 예측해 보세요. 세전 순위와 세후 순위가 같을까요?',
+ visual:'tax',
+ products:[
+  {id:'A',name:'튼튼 정기예금',kind:'dep',amt:1200000,rate:3.6,n:12,comp:'simple',tax:'normal'},
+  {id:'B',name:'고금리 도전 적금',kind:'sav',amt:100000,rate:6.5,n:12,comp:'simple',tax:'normal'},
+  {id:'C',name:'비과세 복리 적금',kind:'sav',amt:100000,rate:5.5,n:12,comp:'month',tax:'free',note:'가입 조건 있음'},
+  {id:'D',name:'언제나 파킹통장',kind:'park',amt:1200000,rate:2.8,n:12,comp:'month',tax:'normal',note:'언제든 입출금'}],
+ insight:(R,pre,post)=>`세전 순위는 B ${pre.B}등 · C ${pre.C}등이었는데, 세후엔 <b>C ${post.C}등 · B ${post.B}등으로 뒤집혔어요</b>. B는 이자 ${won(R.B.gross)} 중 ${won(R.B.tax)}를 세금으로 내지만, C는 비과세라 이자를 그대로 받기 때문이에요. 그리고 1등 A와 2등 C의 차이는 <b>${won(R.A.net-R.C.net)}</b>뿐이에요. 차이가 이렇게 작다면 "목돈이 있나?", "중간에 꺼내야 하나?" 같은 <span class="hl">내 상황</span>이 더 중요한 기준이 돼요. 수익률 4등인 파킹통장 D도 누군가에게는 1등 상품일 수 있어요.`,
+ qs:[
+  {q:'세전 이자로는 2등이었던 B가 세후에는 3등이 된 이유는?',o:['1년 사이 B의 금리가 내려가서','C는 비과세라 이자에서 세금을 떼지 않아서','B를 중간에 해지해서','C의 원금이 B보다 많아서'],a:1,e:'일반 상품은 이자의 <b>15.4%</b>를 세금으로 떼요. C는 비과세라 세금이 0원이어서, 세전 이자는 적어도 <b>손에 쥐는 이자</b>는 B보다 많아요. 그래서 상품은 꼭 <b>세후</b>로 비교해야 해요.'},
+  {q:'일반 예금·적금 이자에서 떼는 세금(이자소득세)은 모두 몇 %일까?',o:['1.4%','10%','15.4%','22%'],a:2,e:'소득세 14% + 지방소득세 1.4% = <b>15.4%</b>. 이자 10,000원이면 1,540원을 떼고 8,460원을 받아요.'},
+  {q:'6개월 뒤 수학여행비로 돈을 꺼내야 할 수도 있는 서연이에게 가장 알맞은 상품은?',o:['A 튼튼 정기예금','B 고금리 도전 적금','D 언제나 파킹통장','C 비과세 복리 적금'],a:2,e:'예금·적금을 만기 전에 깨면(중도해지) 약속한 금리보다 <b>훨씬 낮은 중도해지 이율</b>만 받아요. 파킹통장은 수익률은 낮아도 <b>언제 꺼내도 그때까지 이자를 받아요</b>. 수익률 1등이 늘 나한테 맞는 상품은 아니에요.'}]}
+];
+
+/* stage 4 default */
+let S4={prods:[
+  {id:'1',name:'○○은행 정기예금',kind:'dep',amt:1000000,rate:3.3,n:12,comp:'simple',tax:'normal'},
+  {id:'2',name:'△△은행 청소년 적금',kind:'sav',amt:50000,rate:5.0,n:12,comp:'simple',tax:'normal'},
+  {id:'3',name:'□□증권 CMA',kind:'park',amt:1000000,rate:2.5,n:12,comp:'month',tax:'normal'}],
+  me:{lump:false,monthly:true,need:false},notes:['','','']};
+const state=STAGES.map(()=>({pred:[],shown:false,ans:{},taxMode:'normal'}));
+
+function cardHTML(p,si){
+  const st=state[si];const pi=st.pred.indexOf(p.id);
+  const amtTxt=p.kind==='sav'?`매달 ${won(p.amt)}`:`${won(p.amt)} 한 번에`;
+  const stamp=st.shown?'':(pi>=0?`<span class="stamp">${pi+1}등</span>`:'');
+  return `<button class="pc" data-pick="${p.id}" ${st.shown?'disabled':''} aria-label="${p.id} ${p.name}">${stamp}
+   <div class="hd"><div class="tag">${p.id} · ${KIND[p.kind]}</div><div class="nm">${p.name}</div></div>
+   <div class="rate">연 ${rate(p)} <small>(세전)</small></div>
+   <dl><dt>넣는 방법</dt><dd>${amtTxt}</dd><dt>기간</dt><dd>${p.n}개월</dd>
+   <dt>이자 방식</dt><dd><span class="hl">${COMP[p.comp]}</span></dd><dt>세금</dt><dd>${p.tax==='free'?'<span class="hl">비과세</span>':'일반과세 15.4%'}</dd>
+   <dt>꺼내기</dt><dd>${p.kind==='park'?'언제든 자유롭게':'만기 전 해지 시 낮은 이율'}</dd></dl></button>`;
+}
+
+function resultHTML(list,si,{pred}={}){
+  const R={};list.forEach(x=>R[x.p.id]=x.c);
+  const pre=rankBy(list,'gy'),post=rankBy(list,'yld');
+  const sorted=[...list].sort((x,y)=>post[x.p.id]-post[y.p.id]);
+  const max=Math.max(...list.map(x=>x.c.gross),1);
+  let fb='';
+  if(pred&&pred.length){const ok=pred.filter((id,i)=>post[id]===i+1).length;
+    fb=`<p class="fb ${ok===pred.length?'good':'bad'}">내 예측: ${pred.map((id,i)=>`${i+1}등 ${id}`).join(' · ')} → ${pred.length}개 중 <b>${ok}개</b> 맞혔어요${ok===pred.length?'!':'. 아래 계산 과정에서 어디가 달랐는지 찾아보세요.'}</p>`;}
+  return `<div class="res">${fb}
+   <div class="scroll"><table class="mono"><thead><tr><th>세후 순위</th><th>상품</th><th>표시 금리</th><th>원금</th><th>세전 이자</th><th>세금</th><th>세후 이자</th><th>만기 수령액(세후)</th><th>세후 수익률</th><th>세전 순위</th></tr></thead><tbody>
+   ${sorted.map(({p,c})=>`<tr class="${post[p.id]===1?'win':''}"><td><span class="rk ${post[p.id]>3?'g':''}">${post[p.id]}</span></td><td><b>${p.id}</b> ${esc(p.name)}</td><td>${rate(p)}</td><td>${won(c.principal)}</td><td>${won(c.gross)}</td><td>${c.tax?'−'+won(c.tax):'0원'}</td><td><b>${won(c.net)}</b></td><td>${won(c.total)}</td><td><b>${c.yld.toFixed(2)}%</b></td><td>${pre[p.id]}등${pre[p.id]!==post[p.id]?(pre[p.id]>post[p.id]?' ▲':' ▼'):''}</td></tr>`).join('')}
+   </tbody></table></div>
+   <div><div class="legend"><span><i style="background:var(--blue)"></i>세후 이자(내가 받는 돈)</span><span><i style="background:var(--red)"></i>세금으로 떼는 돈</span></div>
+   <div class="bars" style="margin-top:10px">${sorted.map(({p,c})=>`<div class="br"><div class="lb"><span><b>${post[p.id]}등 ${p.id}</b> ${esc(p.name)}</span><span class="mono">세전 ${won(c.gross)} → 세후 <b>${won(c.net)}</b></span></div>
+     <div class="tr"><div class="net" style="width:${c.net/max*100}%"></div><div class="tax" style="width:${c.tax/max*100}%"></div></div></div>`).join('')}</div></div>
+   ${si!=null&&STAGES[si]?`<div class="insight"><b>발견한 것</b><p style="margin-top:6px">${STAGES[si].insight(R,pre,post)}</p></div>`:''}
+  </div>`;
+}
+
+function stepsHTML(list){
+  return list.map(({p,c})=>`<details><summary>${p.id} ${esc(p.name)} — ${KIND[p.kind]} · ${COMP[p.comp]} · ${p.tax==='free'?'비과세':'과세'} · 세후 ${won(c.net)}</summary><div class="in">
+   <ol class="steps">${c.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+   <div class="ledger"><table class="mono"><thead><tr>${c.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${c.rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  </div></details>`).join('');
+}
+
+function qsHTML(si){
+  const st=state[si];
+  return STAGES[si].qs.map((q,qi)=>{const a=st.ans[qi];
+    return `<div class="q"><div class="qt">Q${qi+1}. ${q.q}</div><div class="opts">${q.o.map((o,oi)=>{
+      let cls='';if(a!=null){if(oi===q.a)cls='right';else if(oi===a)cls='wrong';}
+      return `<button class="opt ${cls}" data-q="${qi}" data-o="${oi}" ${a!=null?'disabled':''}>${'①②③④'[oi]} ${o}</button>`}).join('')}</div>
+      ${a!=null?`<div class="exp"><span class="fb ${a===q.a?'good':'bad'}">${a===q.a?'정답이에요!':'아쉬워요. 정답은 '+'①②③④'[q.a]+'번'}</span><br>${q.e}</div>`:''}</div>`}).join('')
+    +`<p class="mut">맞힌 개수: ${Object.entries(st.ans).filter(([k,v])=>STAGES[si].qs[k].a===v).length} / 3 <button class="btn ghost" data-resetq style="margin-left:10px">다시 풀기</button></p>`;
+}
+
+/* visuals */
+function visGrid(){
+  const cell=(on,nw)=>`<span class="${on?'on':''} ${nw?'new':''}"></span>`;
+  let dep='',sav='';
+  for(let row=1;row<=12;row++)for(let col=1;col<=12;col++){dep+=cell(true);sav+=cell(col>=row,col===row);}
+  return `<div class="vis"><b>그림으로 보기 · 돈이 은행에 머문 칸 세기</b>
+   <p class="mut" style="font-size:15px">한 칸 = 10만 원이 1개월 동안 은행에 있는 것. 이자는 칸 수만큼 붙어요. 가로는 1~12월, 세로는 10만 원 묶음이에요.</p>
+   <div class="grids"><div><b>예금: 120만 원을 1월에 한꺼번에</b><div class="gd">${dep}</div><div class="big">144칸</div></div>
+   <div><b>적금: 매달 10만 원씩</b> <span class="mut" style="font-size:14px">(노란 칸 = 그 달 새로 넣은 돈)</span><div class="gd">${sav}</div><div class="big">78칸</div></div></div>
+   <p style="margin-top:10px">적금은 예금의 약 <b>54%</b>만큼만 은행에 머물러요. 그래서 적금 금리가 예금 금리의 약 1.85배는 되어야 이자가 비슷해져요.</p></div>`;
+}
+let VC={y:10,r:4};
+function visCompound(){
+  return `<div class="vis"><b>그림으로 보기 · 100만 원을 맡기면 이자가 어떻게 쌓일까?</b>
+   <div class="ctl"><label>기간: <b id="vy">${VC.y}년</b><input type="range" id="ry" min="1" max="20" value="${VC.y}"></label>
+   <label>금리: <b id="vr">연 ${VC.r}%</b><input type="range" id="rr" min="1" max="10" step="0.5" value="${VC.r}"></label></div>
+   <div class="legend"><span><i style="background:var(--mut)"></i>단리 이자</span><span><i style="background:var(--blue)"></i>복리: 원금에 붙은 이자</span><span><i style="background:var(--yel)"></i>복리: 이자에 붙은 이자</span></div>
+   <div id="cv"></div></div>`;
+}
+function drawCompound(){
+  const el=document.getElementById('cv');if(!el)return;
+  const a=1e6,r=VC.r/100,Y=VC.y;const s=t=>a*r*t,c=t=>a*((1+r)**t-1);const mx=c(Y);
+  let cols='',xl='';
+  for(let t=1;t<=Y;t++){const base=s(t),ex=c(t)-s(t);
+    cols+=`<div class="col" title="${t}년: 단리 ${won(s(t))}, 복리 ${won(c(t))}"><div class="s"><i style="height:${base/mx*100}%"></i></div><div class="c"><i class="extra" style="height:${ex/mx*100}%"></i><i class="base" style="height:${base/mx*100}%"></i></div></div>`;
+    xl+=`<span>${t===1||t===Y||t%5===0?t+'년':''}</span>`;}
+  el.innerHTML=`<div class="cols">${cols}</div><div class="xl">${xl}</div>
+   <p style="margin-top:12px">${Y}년 뒤 이자 · 단리 <b class="mono">${won(s(Y))}</b> · 연복리 <b class="mono">${won(c(Y))}</b> · 차이 <b class="mono" style="color:var(--red)">${won(c(Y)-s(Y))}</b> <span class="mut">(세전)</span></p>`;
+}
+function visTax(si){
+  const m=state[si].taxMode,tr=m==='free'?0:15.4;
+  return `<div class="vis"><b>그림으로 보기 · 이자 10,000원을 받으면 실제로 얼마를 받을까?</b>
+   <div class="seg" style="margin:10px 0" role="group">${[['normal','일반과세'],['free','비과세']].map(([k,l])=>`<button data-tax="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>
+   <div class="taxbar"><div style="flex-basis:${100-tr}%;background:var(--blue)">받는 이자 ${num(10000*(1-tr/100))}원</div><div style="flex-basis:${tr}%;${tr?'min-width:116px;':''}background:var(--red)">${tr?'세금 '+num(10000*tr/100)+'원':''}</div></div>
+   <p style="font-size:15px">${tr?'세금 15.4% = 소득세 14% + 지방소득세 1.4%. 은행이 이자를 줄 때 미리 떼고 줘요.':'비과세 상품은 세금을 떼지 않아요. 단, 실제 비과세 상품은 가입할 수 있는 사람과 금액에 조건이 있어요.'}</p>
+   <div class="scroll"><table style="margin-top:6px"><thead><tr><th>상품</th><th>만기 전에 꺼내면?</th></tr></thead><tbody>
+   <tr><td style="text-align:left">정기예금·정기적금</td><td style="text-align:left;white-space:normal">중도해지 → 약속한 금리보다 훨씬 낮은 이율</td></tr>
+   <tr><td style="text-align:left">파킹통장·CMA</td><td style="text-align:left;white-space:normal">언제든 꺼낼 수 있고, 그때까지 이자를 받아요</td></tr></tbody></table></div></div>`;
+}
+
+function stageHTML(si){
+  const S=STAGES[si],st=state[si];const list=S.products.map(p=>({p,c:calc(p)}));
+  const vis=S.visual==='grid'?visGrid():S.visual==='compound'?visCompound():visTax(si);
+  const need=Math.min(3,S.products.length);
+  return `<h2>${S.title}</h2>
+   <div class="scen"><div><p>${S.story}</p><div class="box mission"><b>미션</b>${S.mission}</div></div>${vis}</div>
+   <h3><span class="n">1</span>상품 안내장 읽고 순위 예측하기</h3>
+   <p class="mut">${st.shown?'계산이 끝났어요. 결과를 확인하세요.':`1등이라고 생각하는 상품부터 차례로 눌러 도장을 찍으세요. 다시 누르면 취소돼요. (${st.pred.length}/${need})`}</p>
+   <div class="cards">${S.products.map(p=>cardHTML(p,si)).join('')}</div>
+   <div class="predbar">${st.shown?`<button class="btn ghost" data-again>예측 다시 하기</button>`:`<button class="btn" data-run ${st.pred.length<need?'disabled':''}>계산해서 확인하기</button><button class="btn ghost" data-clear>도장 지우기</button>`}</div>
+   ${st.shown?`<h3><span class="n">2</span>결과: 세전·세후 이자와 수익률 순위</h3>${resultHTML(list,si,{pred:st.pred})}
+   <h3><span class="n">3</span>계산 과정 보기</h3><p class="mut">상품을 눌러 펼쳐 보세요. 표는 통장 내역처럼 한 줄씩 이자가 붙는 모습이에요.</p>${stepsHTML(list)}
+   <h3><span class="n">4</span>개념 확인 질문</h3>${qsHTML(si)}
+   ${si<STAGES.length-1?`<p><a class="btn" style="display:inline-block;text-decoration:none" href="#${STAGES[si+1].hash}">다음 단계로 →</a></p>`:`<p><a class="btn" style="display:inline-block;text-decoration:none" href="#stage-4">4단계: 나만의 비교 →</a></p>`}`:''}`;
+}
+
+/* stage 4 */
+function stage4HTML(){
+  const me=S4.me;
+  const ed=S4.prods.map((p,i)=>`<div class="ed" data-ed="${i}"><b style="font-size:18px">상품 ${i+1}</b>
+   <label>상품 이름<input data-f="name" value="${esc(p.name)}" maxlength="30"></label>
+   <label>종류<select data-f="kind">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${p.kind===k?'selected':''}>${v}${k==='park'?'·CMA':''}</option>`).join('')}</select></label>
+   <div class="two"><label>${p.kind==='sav'?'매달 넣는 돈(원)':'맡기는 돈(원)'}<input data-f="amt" type="number" min="1000" step="1000" inputmode="numeric" value="${p.amt}"></label>
+   <label>연 금리(%)<input data-f="rate" type="number" min="0" max="30" step="0.1" inputmode="decimal" value="${p.rate}"></label></div>
+   <div class="two"><label>기간(개월)<input data-f="n" type="number" min="1" max="120" step="1" inputmode="numeric" value="${p.n}"></label>
+   <label>이자 방식<select data-f="comp" ${p.kind==='park'?'disabled':''}>${Object.entries(COMP).filter(([k])=>!(p.kind==='sav'&&k==='year')).map(([k,v])=>`<option value="${k}" ${p.comp===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
+   <label>세금<select data-f="tax"><option value="normal" ${p.tax==='normal'?'selected':''}>일반과세 15.4%</option><option value="free" ${p.tax==='free'?'selected':''}>비과세</option></select></label></div>`).join('');
+  let adv=[];
+  if(me.need)adv.push('중간에 돈을 꺼낼 수 있다면 <b>파킹통장·CMA</b>처럼 자유롭게 입출금되는 상품이 안전해요. 예금·적금은 중도해지하면 이자가 크게 줄어요.');
+  if(me.lump&&!me.need)adv.push('목돈이 있고 꺼낼 일이 없다면 <b>정기예금</b>이 유리할 때가 많아요. 같은 금리라면 적금보다 돈이 오래 은행에 머물기 때문이에요.');
+  if(me.monthly)adv.push('매달 일정하게 모을 수 있다면 <b>정기적금</b>으로 저축 습관을 만들 수 있어요. 적금의 표시 금리는 실제 수익률의 약 절반이라는 점을 기억하세요.');
+  if(me.lump&&me.need)adv.push('목돈은 있지만 꺼낼 수도 있다면, 일부는 파킹통장에, 꺼낼 일이 없는 나머지는 예금에 나눠 넣는 방법도 있어요.');
+  if(!adv.length)adv.push('위 칸에서 내 상황을 골라 보세요.');
+  return `<h2>4단계 · 나만의 저축 방법 찾기</h2>
+   <div class="scen"><div><p>실제 은행 누리집이나 안내장에서 상품 세 개를 찾아 조건을 그대로 입력해 보세요. 입력하는 즉시 세전·세후 이자와 수익률 순위가 계산돼요. 처음에 들어 있는 상품은 예시예요.</p>
+   <div class="box mission"><b>안내장에서 찾아야 할 것</b>① 예금인지 적금인지 ② 연 금리(기본금리인지 우대금리 포함인지) ③ 기간 ④ 단리·복리 ⑤ 과세·비과세 ⑥ 중간에 꺼낼 수 있는지</div></div>
+   <div class="vis"><b>나의 상황 체크</b><div class="checks" style="margin-top:10px">
+   <label><input type="checkbox" data-me="lump" ${me.lump?'checked':''}>지금 모아 둔 목돈이 있다</label>
+   <label><input type="checkbox" data-me="monthly" ${me.monthly?'checked':''}>매달 일정한 금액을 모을 수 있다</label>
+   <label><input type="checkbox" data-me="need" ${me.need?'checked':''}>만기 전에 돈을 꺼낼 일이 생길 수 있다</label></div>
+   <div id="adv" style="margin-top:12px">${adv.map(a=>`<p>• ${a}</p>`).join('')}</div></div></div>
+   <h3><span class="n">1</span>상품 조건 입력하기</h3><div class="eds">${ed}</div>
+   <h3><span class="n">2</span>비교 결과</h3><div id="s4res"></div>
+   <h3><span class="n">3</span>계산 과정 보기</h3><div id="s4steps"></div>
+   <h3><span class="n">4</span>생각 정리하기</h3>
+   ${['수익률 1등 상품은 무엇이고, 표시 금리 1등 상품과 같은가요? 다르다면 왜일까요?','나의 상황에서 가장 알맞은 상품은 무엇이고, 그 이유는 무엇인가요?','금리 말고 상품을 고를 때 꼭 확인해야 할 조건 두 가지를 써 보세요.'].map((q,i)=>`<div class="q"><div class="qt">${i+1}. ${q}</div><textarea data-note="${i}" aria-label="${q}">${esc(S4.notes[i])}</textarea></div>`).join('')}`;
+}
+function drawS4(){
+  const list=S4.prods.map((p,i)=>({p:{...p,id:String(i+1)},c:calc({...p,amt:Math.max(0,+p.amt||0)||1,rate:Math.max(0,+p.rate||0),n:Math.min(120,Math.max(1,Math.round(+p.n||1)))})}));
+  const same=new Set(list.map(x=>x.c.principal)).size===1;
+  document.getElementById('s4res').innerHTML=(same?'':'<p class="mut">원금이 상품마다 달라서 <b>세후 수익률</b>(세후 이자 ÷ 원금)로 순위를 매겼어요.</p>')+resultHTML(list,null);
+  document.getElementById('s4steps').innerHTML=stepsHTML(list);
+}
+
+const DICT=[
+ ['예금(정기예금)','목돈을 한 번에 맡기고 정해진 기간 뒤에 원금과 이자를 받아요. 돈 전체가 처음부터 끝까지 이자를 벌어요.'],
+ ['적금(정기적금)','매달 정해진 돈을 나눠 넣어요. 나중에 넣은 돈일수록 이자 붙는 기간이 짧아서, 실제 수익률은 표시 금리의 약 절반이에요.'],
+ ['단리','처음 맡긴 원금에만 이자가 붙어요. 매년 이자가 똑같아요.'],
+ ['복리','원금 + 그동안 붙은 이자에 다시 이자가 붙어요. 기간이 길수록 단리와의 차이가 눈덩이처럼 커져요.'],
+ ['월복리 · 연복리','이자를 원금에 더하는 주기예요. 월복리는 1년에 12번, 연복리는 1번. 자주 더할수록 조금 더 많아요.'],
+ ['과세 · 비과세','일반 상품은 이자의 15.4%(소득세 14% + 지방소득세 1.4%)를 세금으로 떼요. 비과세 상품은 떼지 않지만 가입 조건이 정해져 있어요.'],
+ ['세전 · 세후','세전 이자는 세금을 떼기 전, 세후 이자는 세금을 뗀 뒤 실제로 받는 이자예요. 비교는 세후로!'],
+ ['파킹통장 · CMA','차를 잠깐 세우듯 돈을 잠시 넣어 두는 통장. 언제든 넣고 빼도 이자를 줘요. 은행 파킹통장은 예금자보호가 되지만, 증권사 CMA는 대부분 예금자보호 대상이 아니에요.'],
+ ['중도해지','만기 전에 예금·적금을 깨는 것. 약속한 금리보다 훨씬 낮은 중도해지 이율을 받아요.'],
+ ['수익률','원금에 비해 이자를 몇 % 벌었는지. 이 앱에서는 세후 이자 ÷ 원금 × 100으로 계산해요.'],
+ ['예금자보호','은행이 문을 닫아도 예금보험공사가 1인당 원금과 이자를 합쳐 1억 원까지 돌려줘요(2025년 9월부터).']];
+function dictHTML(){return `<h2>용어 사전</h2><p class="mut">수업 중 헷갈릴 때 펼쳐 보세요.</p><div class="dict">${DICT.map(([t,d])=>`<div class="box"><h4>${t}</h4><p>${d}</p></div>`).join('')}</div>`;}
+
+const TABS=[...STAGES.map(s=>[s.hash,s.tab]),['stage-4','4단계 나만의 비교'],['words','용어 사전']];
+const view=document.getElementById('view'),tabs=document.getElementById('tabs');
+let cur='stage-1';
+function render(keepScroll){
+  tabs.innerHTML=TABS.map(([h,t])=>`<a href="#${h}" ${h===cur?'aria-current="page"':''}>${t}</a>`).join('');
+  const si=STAGES.findIndex(s=>s.hash===cur);
+  if(si>=0){view.innerHTML=stageHTML(si);drawCompound();}
+  else if(cur==='stage-4'){view.innerHTML=stage4HTML();drawS4();}
+  else view.innerHTML=dictHTML();
+}
+function route(){const h=location.hash.slice(1);cur=TABS.some(t=>t[0]===h)?h:'stage-1';render();window.scrollTo(0,0);}
+window.addEventListener('hashchange',route);
+
+view.addEventListener('click',e=>{
+  const si=STAGES.findIndex(s=>s.hash===cur);const st=state[si];
+  const pick=e.target.closest('[data-pick]');
+  if(pick&&st&&!st.shown){const id=pick.dataset.pick,i=st.pred.indexOf(id);const need=Math.min(3,STAGES[si].products.length);
+    if(i>=0)st.pred.splice(i,1);else if(st.pred.length<need)st.pred.push(id);render();return;}
+  if(e.target.closest('[data-run]')){st.shown=true;render();document.querySelector('.res')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(e.target.closest('[data-clear]')){st.pred=[];render();return;}
+  if(e.target.closest('[data-again]')){st.pred=[];st.shown=false;st.ans={};render();return;}
+  if(e.target.closest('[data-resetq]')){st.ans={};const y=window.scrollY;render();window.scrollTo(0,y);return;}
+  const o=e.target.closest('[data-o]');
+  if(o&&st){st.ans[o.dataset.q]=+o.dataset.o;const y=window.scrollY;render();window.scrollTo(0,y);return;}
+  const tb=e.target.closest('[data-tax]');
+  if(tb&&st){st.taxMode=tb.dataset.tax;const y=window.scrollY;render();window.scrollTo(0,y);}
+});
+view.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='ry'){VC.y=+t.value;document.getElementById('vy').textContent=VC.y+'년';drawCompound();return;}
+  if(t.id==='rr'){VC.r=+t.value;document.getElementById('vr').textContent='연 '+VC.r+'%';drawCompound();return;}
+  if(t.dataset.note!=null){S4.notes[t.dataset.note]=t.value;return;}
+  const ed=t.closest('[data-ed]');
+  if(ed&&t.dataset.f&&t.tagName==='INPUT'){const p=S4.prods[ed.dataset.ed];p[t.dataset.f]=t.type==='number'?t.value:t.value;drawS4();}
+});
+view.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.me){S4.me[t.dataset.me]=t.checked;const y=window.scrollY;render();window.scrollTo(0,y);return;}
+  const ed=t.closest('[data-ed]');
+  if(ed&&t.tagName==='SELECT'){const p=S4.prods[ed.dataset.ed];p[t.dataset.f]=t.value;
+    if(p.kind==='park')p.comp='month';if(p.kind==='sav'&&p.comp==='year')p.comp='month';
+    const y=window.scrollY;render();window.scrollTo(0,y);}
+});
+route();
+}
+</script>
+</body>
+</html>
